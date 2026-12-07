@@ -56,13 +56,17 @@ def test_overrun_and_empty_snapshot_progress():
 
 
 def test_noninteractive_or_disabled_monitor_never_polls():
-    def unexpected():
-        pytest.fail("Monitor polled without a terminal")
+    calls = []
 
-    with live_monitor(Console(file=StringIO()), unexpected):
+    def read():
+        calls.append(True)
+        return "sample"
+
+    with live_monitor(Console(file=StringIO(), force_terminal=False), read):
         pass
-    with live_monitor(Console(file=StringIO(), force_terminal=True), unexpected, enabled=False):
+    with live_monitor(Console(file=StringIO(), force_terminal=True), read, enabled=False):
         pass
+    assert not calls
 
 
 def test_replay_metrics_preserve_counts_or_flag_interrupted_coverage():

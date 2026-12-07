@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 import yaml
 
@@ -72,11 +73,19 @@ def test_benchmark_counts(checkout, monkeypatch, value, expected):
     assert result.exit_code == 0, result.output
 
 
-@pytest.mark.parametrize("value", ["99", "0k", "-1m", "bogus"])
-def test_bad_row_counts(checkout, value):
-    result = runner.invoke(cli.app, ["benchmark", "--rows", value])
+@pytest.mark.parametrize("command", ["benchmark", "demo"])
+@pytest.mark.parametrize(("value", "message"), [
+    ("99", "Use at least 100 rows."),
+    ("0k", "Use at least 100 rows."),
+    ("-1m", "Use at least 100 rows."),
+    ("bogus", "Use an integer or a count"),
+])
+def test_bad_row_counts(checkout, command, value, message):
+    result = runner.invoke(cli.app, [command, "--rows", value], color=True)
     assert result.exit_code == 2
-    assert "--rows" in result.output
+    diagnostic = Text.from_ansi(result.output).plain
+    assert "--rows" in diagnostic
+    assert message in diagnostic
 
 
 def test_init_example_and_existing_file(checkout):
