@@ -1,7 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import ExitStack, contextmanager
 from sys import getsizeof
-from time import monotonic
+from time import monotonic, time
+
+from psycopg.copy import LibpqWriter
 
 from .config import Unsafe
 from .db import mq, relation, read_lock, select, mysql
@@ -67,8 +69,21 @@ def open_scan(conn, table):
     return cur
 
 
+class MeasuringWriter(LibpqWriter):
+    """Count serialized COPY payload bytes accepted by the normal libpq writer."""
+
+    bytes_sent = 0
+
+    def write(self, data):
+        super().write(data)
+        self.bytes_sent += len(data)
+
+
 def copy_tables(pg, readers, tables, state, cfg, started):
     rows = {table.name: 0 for table in tables}
+    volumes = {}
+    completed = []
+    sampled_at, sampled_rows = started, 0
     pending_tables = iter(tables)
 
     def start(pool, conn, table):
@@ -82,27 +97,46 @@ def copy_tables(pg, readers, tables, state, cfg, started):
     while active:
         pool, conn, table, cursor, future = active.pop(0)
         query = f"COPY {relation(cfg.target_schema, table.name)} ({names(c.name for c in table.columns)}) FROM STDIN"
-        with pg.cursor() as output, output.copy(query) as copy:
-            while batch := future.result():
-                state.check()
-                future = pool.submit(read_batch, cursor, table, cfg.batch_size, cfg.snapshot_batch_bytes)
-                for row in batch:
-                    copy.write_row(row)
-                rows[table.name] += len(batch)
-                elapsed = max(monotonic() - started, 0.001)
-                state.update(tables=rows, rows=sum(rows.values()), snapshot_seconds=elapsed,
-                             rows_per_second=sum(rows.values()) / elapsed)
+        with pg.cursor() as output:
+            writer = MeasuringWriter(output)
+            with output.copy(query, writer=writer) as copy:
+                while batch := future.result():
+                    state.check()
+                    future = pool.submit(read_batch, cursor, table, cfg.batch_size, cfg.snapshot_batch_bytes)
+                    for row in batch:
+                        copy.write_row(row)
+                    rows[table.name] += len(batch)
+                    now = monotonic()
+                    if now - sampled_at >= 0.25:
+                        volumes[table.name] = writer.bytes_sent
+                        count = sum(rows.values())
+                        elapsed = max(now - started, 0.001)
+                        state.update(tables=rows, rows=count, snapshot_seconds=elapsed,
+                                     rows_per_second=count / elapsed, copy_bytes_by_table=volumes,
+                                     snapshot_rate=(count - sampled_rows) / (now - sampled_at),
+                                     snapshot_sample_at=time())
+                        sampled_at, sampled_rows = now, count
+            volumes[table.name] = writer.bytes_sent
+        completed.append(table.name)
+        elapsed = max(monotonic() - started, 0.001)
+        count = sum(rows.values())
+        state.update(tables=rows, rows=count, snapshot_seconds=elapsed, rows_per_second=count / elapsed,
+                     snapshot_tables_copied=completed, copy_bytes_by_table=volumes)
         pool.submit(cursor.close).result()
         if next_table := next(pending_tables, None):
             active.append(start(pool, conn, next_table))
-    return rows
+    return rows, volumes
 
 
 def snapshot(cfg, pg, state, plan, source_uuid, stream_id, offset):
     plan.require_supported()
     started = monotonic()
-    state.update(phase="snapshot", tables={}, rows=0,
-                 estimates={name: table.estimates for name, table in plan.tables.items()})
+    state.update(phase="snapshot", tables={}, rows=0, snapshot_tables_copied=[], copy_bytes_by_table={},
+                 snapshot_rate=None, snapshot_sample_at=None, snapshot_seconds=None, rows_per_second=None,
+                 cdc_capture_start_offset=offset if stream_id != "offline" else None,
+                 estimates={name: table.estimates for name, table in plan.tables.items()},
+                 schema_plan={"tables": list(plan.tables), "ddl_statements": len(plan.ddl),
+                              "constraint_statements": len(plan.after_copy), "issues": len(plan.issues)})
     with ExitStack() as stack:
         control = stack.enter_context(mysql(cfg))
         readers = [stack.enter_context(snapshot_reader(cfg)) for _ in range(min(len(plan.tables), cfg.workers))]
@@ -127,13 +161,13 @@ def snapshot(cfg, pg, state, plan, source_uuid, stream_id, offset):
         with pg.transaction():
             for sql in plan.ddl:
                 pg.execute(sql)
-            rows = copy_tables(pg, readers, list(plan.tables.values()), state, cfg, started)
+            rows, volumes = copy_tables(pg, readers, list(plan.tables.values()), state, cfg, started)
             state.update(phase="constraints")
             for sql in plan.after_copy:
                 state.check()
                 pg.execute(sql)
             state.check()
             stats = {"rows": rows, "seconds": monotonic() - started, "boundary": boundary,
-                     "boundary_timing": boundary_timing}
+                     "boundary_timing": boundary_timing, "copy_bytes_by_table": volumes}
             install_checkpoint(pg, cfg, source_uuid, stream_id, plan, boundary, offset, stats)
     state.update(phase="live", snapshot=stats, tables=rows)

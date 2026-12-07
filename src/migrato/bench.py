@@ -17,6 +17,7 @@ from .config import Unsafe
 from .cutover import DemoApplication, authoritative, online_verify, publish_cutover
 from .db import execute, mq, mysql, postgres
 from .demo import Workload, create_shop, seed
+from .redact import redact
 from .schema import inspect
 from .snapshot import snapshot, source_identity
 from .state import State
@@ -34,6 +35,7 @@ def offline(cfg, state):
             started = time.monotonic()
             plan = inspect(cfg, source)
             snapshot(cfg, pg, state, plan, source_identity(source), "offline", 0)
+            state.observe(phase="verifying")
             with pg.transaction():
                 report = verify_tables(cfg, source, pg, plan)
                 report["sequences"] = sequences(source, pg, plan, report["consistent"])
@@ -55,7 +57,7 @@ def wait_until(state, ready, timeout):
     raise Unsafe("Benchmark migration exceeded the configured deadline")
 
 
-def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
+def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0, on_trial=None):
     import os
 
     import psutil
@@ -69,6 +71,9 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
                   "server_id": 100000 + int(uuid4().hex[:6], 16)},
     })
     cfg.path.write_text(yaml.safe_dump(cfg.data, sort_keys=False))
+    state = State(cfg)
+    if on_trial:
+        on_trial(cfg, state, mode)
     setup_cfg = replace(cfg, data={**cfg.data, "source": {**cfg.source, "database": "mysql"}})
     with mysql(setup_cfg) as source:
         execute(source, f"CREATE DATABASE {mq(name)} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin")
@@ -76,7 +81,6 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
         create_shop(source)
         seed(source, rows, cfg.batch_size)
 
-    state = State(cfg)
     workload = Workload()
     stop, active = Event(), Event()
     errors, latencies, container_samples, replay_samples = [], [], [], []
@@ -148,6 +152,8 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
         if not active.wait(15) or errors:
             raise Unsafe(f"Benchmark workload failed to start: {errors}")
         time.sleep(warmup)
+        if mode == "offline":
+            state.observe(started=time.time())
         start = time.monotonic()
         if mode == "offline":
             report, interruption = offline(cfg, state)
@@ -211,6 +217,9 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
                 raise Unsafe(f"Online benchmark fell back to full verification: {report['fallback_reason']}")
             interruption = state.read()["interruption_seconds"]
         elapsed = time.monotonic() - start
+        if mode == "offline":
+            state.update(phase="complete", verification={**report, "mode": "full"},
+                         interruption_seconds=interruption, finished_at=time.time())
         deadline = time.monotonic() + 8
         while workload.targets["postgres"] == 0 and not errors and time.monotonic() < deadline:
             time.sleep(0.05)
@@ -232,7 +241,7 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
         write_latencies = [latency for end, latency, _ in latencies if start <= end - latency <= cutover_release]
         copied = sum(saved["snapshot"]["rows"].values())
         seconds = saved["snapshot"]["seconds"]
-        return {
+        measured = {
             "mode": mode, "seed_rows": rows, "snapshot_rows": copied, "snapshot_seconds": seconds,
             "snapshot_rows_per_second": copied / seconds, "end_to_end_seconds": cutover_release - start,
             "return_after_audit_seconds": elapsed,
@@ -259,6 +268,9 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
             "failed_writes": len(errors), "sampled_writes": len(write_latencies),
             "sustained": sustained, "container_samples": list(container_samples),
         }
+        state.observe(benchmark={key: value for key, value in measured.items()
+                                 if key not in {"container_samples", "sustained"}})
+        return measured
     finally:
         stop.set()
         state.update(pause_requested=True)
@@ -271,7 +283,8 @@ def trial(original, name, mode, output, rows, rate, warmup, recover, sustain=0):
                 pass
 
 
-def benchmark(cfg, rows, output, rate, warmup, recovery, trials=1, modes=("offline", "live", "online"), sustain=0):
+def benchmark(cfg, rows, output, rate, warmup, recovery, trials=1, modes=("offline", "live", "online"), sustain=0,
+              *, on_trial=None):
     output = Path(output).resolve()
     output.mkdir(parents=True, exist_ok=True)
     stamp = uuid4().hex[:10]
@@ -289,10 +302,10 @@ def benchmark(cfg, rows, output, rate, warmup, recovery, trials=1, modes=("offli
         for mode in order:
             try:
                 measured = trial(cfg, f"bench_{stamp}_{index}_{mode}", mode, output, rows, rate, warmup,
-                                 recovery and mode != "offline", sustain)
+                                 recovery and mode != "offline", sustain, on_trial)
                 results.append({**measured, "trial": index + 1})
             except Exception as exc:
-                result["failure"] = {"trial": index + 1, "mode": mode, "error": str(exc)}
+                result["failure"] = {"trial": index + 1, "mode": mode, "error": redact(exc, cfg)}
                 raise
             finally:
                 (output / f"{stamp}.json").write_text(json.dumps(result, indent=2) + "\n")

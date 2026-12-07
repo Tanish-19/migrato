@@ -1,5 +1,7 @@
 # Migration operating guide
 
+Use the [CLI reference](CLI.md) to set up the local stack, select a configuration, or run the isolated interview demo.
+
 ## Snapshot and capture
 
 Migrato requires a single MySQL 8.4 primary with GTID mode, an unfiltered ROW/FULL binlog, stable source UUID and binlog lineage, and strict dates. Target tables and the Kafka namespace must be dedicated to this migration. Concurrent DDL, source failover, log rewrites, Kafka topic replacement and target writes before cutover are outside the supported scope.
@@ -50,6 +52,6 @@ Run `migrato verify --online` before final cutover. It briefly fences the applic
 
 Use `migrato cutover --full` to run the original full-comparison path. Incremental cutover requires exclusive migration ownership of the target data before the switch. The independent audit reports comparison of the frozen final state after releasing writers. An error in that audit requires investigating an already activated route. See the [V2 correctness protocol](../V2_CORRECTNESS_PROTOCOL.md).
 
-Use `migrato benchmark --rows 1000000 --trials 5` for repeated comparisons. The default modes are offline, live with full cutover verification, and online with incremental cutover verification. `--modes online --sustain-seconds 25 --writes-per-second 250` also measures a sustained workload window after replay warms up. It reads durable PostgreSQL checkpoints and Kafka high watermarks at both ends of the window. Raw JSON and CSV include sampled infrastructure usage when Docker stats are accessible.
+Use `migrato benchmark --rows 1m --trials 5` for repeated comparisons. The default modes are offline, live with full cutover verification, and online with incremental cutover verification. `--modes online --sustain-seconds 25 --writes-per-second 250` also measures a sustained workload window after replay warms up. It reads durable PostgreSQL checkpoints and Kafka high watermarks at both ends of the window. Raw JSON and CSV include sampled infrastructure usage when Docker stats are accessible.
 
 The observability profile serves Grafana on port 3000 by default. Set `MIGRATO_GRAFANA_PORT` when that host port is occupied. Prometheus scrapes the CLI exporter on port 9467. The benchmark records the combined resource samples for the four core Compose services.

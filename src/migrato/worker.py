@@ -5,6 +5,7 @@ import sys
 import time
 
 from .config import Unsafe
+from .redact import SafeFormatter, redact
 from .db import mysql, postgres
 from .replay import replay
 from .schema import Plan, inspect, target_info
@@ -16,8 +17,11 @@ from .target import checkpoint, lease, setup
 LOG = logging.getLogger("migrato")
 
 
-def prepared(cfg, pg, source, saved):
+def prepared(cfg, pg, source, saved, state=None):
     plan = Plan.restore(saved["plan"]) if saved else inspect(cfg, source)
+    if state and not saved:
+        state.observe(schema_plan={"tables": list(plan.tables), "ddl_statements": len(plan.ddl),
+                                   "constraint_statements": len(plan.after_copy), "issues": len(plan.issues)})
     plan.require_supported()
     if not saved and target_info(cfg, pg)["schema_exists"]:
         raise Unsafe("Target schema already exists. Select a dedicated unused schema")
@@ -40,10 +44,11 @@ def one_attempt(cfg, state):
                              interruption_seconds=saved["interruption"], finished_at=saved["completed_at"].timestamp())
                 return
             with mysql(cfg) as source:
-                plan, identity, stream_id = prepared(cfg, pg, source, saved)
+                plan, identity, stream_id = prepared(cfg, pg, source, saved, state)
                 if not saved:
                     state.update(phase="capture")
                     offset = anchor(cfg, source, state)
+                    state.observe(capture_ready=True)
             if not saved:
                 snapshot(cfg, pg, state, plan, identity, stream_id, offset)
                 saved = checkpoint(pg, cfg)
@@ -74,13 +79,13 @@ def run(cfg, state):
                         attempt = 0
                     state.update(retry_offset=offset)
                 attempt += 1
-                message = str(exc)
+                message = redact(exc, cfg)
                 phase = state.read().get("phase", "starting")
                 state.fail(phase, message)
                 state.update(phase="retrying", retries=state.read().get("retries", 0) + 1, last_error=message)
                 LOG.warning("Attempt %d failed during %s: %s", attempt, phase, message)
                 if attempt >= cfg.retry["attempts"]:
-                    state.update(phase="failed")
+                    state.update(phase="failed", finished_at=time.time())
                     return
                 delay = min(cfg.retry["initial_delay"] * 2 ** (attempt - 1), cfg.retry["max_delay"])
                 until = time.monotonic() + delay
@@ -91,8 +96,9 @@ def run(cfg, state):
         state.update(phase="paused")
     except Exception as exc:
         phase = state.read().get("phase", "starting")
-        state.fail(phase, str(exc))
-        state.update(phase="failed", last_error=str(exc))
+        message = redact(exc, cfg)
+        state.fail(phase, message)
+        state.update(phase="failed", last_error=message, finished_at=time.time())
         LOG.exception("Migration stopped")
     finally:
         signal.signal(signal.SIGTERM, old)
@@ -108,13 +114,14 @@ def launch(cfg, foreground=False):
         if running(pid) and previous.get("phase") == "starting":
             raise Unsafe("Worker is already starting")
         state.update(id=cfg.name, phase="starting", pause_requested=False,
-                     started=previous.get("started", time.time()), last_error=None)
+                     started=previous.get("started", time.time()), last_error=None, finished_at=None,
+                     launches=previous.get("launches", 0) + 1)
         if not foreground:
             with (state.dir / "worker.log").open("ab") as log:
                 process = subprocess.Popen(
                     [sys.executable, "-m", "migrato", "--config", str(cfg.path), "_worker"],
                     stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
-                    cwd=cfg.path.parent,
+                    cwd=cfg.path.parent, env=cfg.worker_env(),
                 )
             state.update(pid=process.pid)
             return process.pid
@@ -129,7 +136,9 @@ def entry(cfg):
         if state.read().get("phase") == "complete":
             state.update(pid=None)
             return
-        logging.basicConfig(level=cfg.logging["level"], format="%(asctime)s %(levelname)s %(message)s")
+        handler = logging.StreamHandler()
+        handler.setFormatter(SafeFormatter(cfg))
+        logging.basicConfig(level=cfg.logging["level"], handlers=[handler])
         state.update(pid=os.getpid())
         try:
             run(cfg, state)

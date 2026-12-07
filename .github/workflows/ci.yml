@@ -19,7 +19,7 @@ jobs:
       - run: docker compose --profile observability --profile workload config -q
       - run: docker compose up -d --wait --wait-timeout 180 mysql postgres kafka connect
       - run: python -m pytest -q --services --faults --junitxml=test-results.xml
-      - run: migrato init
+      - run: migrato init --example
       - run: migrato benchmark --rows 10000 --recovery --output reports/ci
       - if: failure()
         run: docker compose logs --no-color --tail=160

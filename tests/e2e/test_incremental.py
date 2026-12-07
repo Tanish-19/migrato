@@ -109,7 +109,7 @@ def interrupt(*args, **kwargs):
 
 cutover.verify_tables = interrupt
 cutover.online_verify(load(sys.argv[1]))
-""", str(live.path)], timeout=90)
+""", str(live.path)], timeout=90, env=live.worker_env())
     assert child.returncode == -signal.SIGKILL
     with postgres(live) as pg:
         assert pg.execute("SELECT report FROM _migrato.verification WHERE run=%s",

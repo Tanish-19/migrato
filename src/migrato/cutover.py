@@ -8,6 +8,7 @@ from .config import ROUTE_LOCK, Unsafe
 from .db import mysql, postgres, select
 from .incremental import UntrustedVerification, begin, compare_changed, finish, open_views
 from .replay import replay
+from .redact import redact
 from .state import State
 from .stream import marker
 from .target import checkpoint, lease, setup
@@ -63,6 +64,7 @@ def online_verify(cfg, adapter=None):
     with mysql(cfg) as source_view, postgres(cfg) as target_view:
         try:
             state.update(pause_requested=True, verification_mode="online", cutover_ready=False)
+            state.observe(verification_started=True, verification_failed=False)
             with state.lease(timeout=cfg.verification["fence_timeout_seconds"]):
                 with postgres(cfg) as pg, mysql(cfg) as source:
                     setup(pg)
@@ -92,11 +94,12 @@ def online_verify(cfg, adapter=None):
             report.update(mode="online", boundary=boundary, fence_seconds=fence_seconds)
             with postgres(cfg) as pg:
                 finish(pg, cfg, generation, report)
-            state.update(verification=report, cutover_ready=report["consistent"])
+            state.update(verification=report, cutover_ready=report["consistent"], online_fence_seconds=fence_seconds,
+                         verification_failed=not report["consistent"])
             return report
         except Exception as exc:
-            state.fail("online verification", str(exc))
-            state.update(cutover_ready=False)
+            state.fail("online verification", redact(exc, cfg))
+            state.update(cutover_ready=False, verification_failed=True)
             raise
         finally:
             state.update(online_verification_running=False, online_verification_pid=None)
@@ -129,6 +132,8 @@ def authoritative(cfg, activate, adapter=None, *, incremental=True):
                         return completed_report(saved)
                     plan, _identity, _stream = prepared(cfg, pg, source, saved)
                     state.update(phase="cutover" if activate else "verifying")
+                    state.observe(verification_started=True, verification_failed=False,
+                                  cutover_started=activate, cutover_failed=False)
                     timings = {}
                     if activate and incremental:
                         audit_source = audit.enter_context(mysql(cfg))
@@ -188,7 +193,9 @@ def authoritative(cfg, activate, adapter=None, *, incremental=True):
                     state.update(cutover_timings=timings)
                     if not activate or not report["consistent"]:
                         state.update(phase="paused", last_error=None, verification=report,
-                                     verification_fence_seconds=interruption)
+                                     verification_fence_seconds=interruption,
+                                     verification_failed=not report["consistent"],
+                                     cutover_failed=activate and not report["consistent"])
                         return report
                     state.update(phase="complete", interruption_seconds=interruption,
                                  verification=completed_report({"report": report}),
@@ -199,17 +206,18 @@ def authoritative(cfg, activate, adapter=None, *, incremental=True):
                             independent = verify_tables(cfg, audit_source, audit_target, plan)
                             independent["status"] = "passed" if independent["consistent"] else "mismatch"
                         except Exception as exc:
-                            independent = {"status": "error", "error": str(exc), "consistent": False}
+                            independent = {"status": "error", "error": redact(exc, cfg), "consistent": False}
                         report["independent_audit"] = independent
                         report["consistent"] = independent["consistent"]
                         state.update(verification=report)
                         if not independent["consistent"]:
-                            state.fail("post-cutover audit", json.dumps(independent))
+                            state.fail("post-cutover audit", f"Independent audit {independent['status']}")
                     pg.execute("UPDATE _migrato.runs SET interruption=%s,report=%s::jsonb WHERE id=%s",
                                (interruption, json.dumps(report), cfg.name))
                     return report
         except Exception as exc:
-            state.fail("cutover" if activate else "verification", str(exc))
+            message = redact(exc, cfg)
+            state.fail("cutover" if activate else "verification", message)
             phase = "paused"
             if activation_started:
                 # A lost commit response can leave the route committed. Its
@@ -223,7 +231,7 @@ def authoritative(cfg, activate, adapter=None, *, incremental=True):
                     if saved and saved["phase"] == "complete":
                         state.update(phase="complete", verification=completed_report(saved),
                                      interruption_seconds=saved["interruption"], finished_at=saved["completed_at"].timestamp(),
-                                     last_error=str(exc))
+                                     last_error=message)
                         return completed_report(saved)
-            state.update(phase=phase, last_error=str(exc))
+            state.update(phase=phase, last_error=message, cutover_failed=activate, verification_failed=True)
             raise

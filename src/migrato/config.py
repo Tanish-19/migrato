@@ -1,23 +1,69 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from importlib.resources import files
 from pathlib import Path
 import os
 import re
 
 import yaml
+from dotenv import dotenv_values
 
 MARKER = "_migrato_barrier"
 META = "_migrato"
 ROUTE_LOCK = "migrato-demo-writers"
+DEFAULT_CONFIG = "migrato.yml"
+COMPOSE_FILE = "docker-compose.yml"
 
 
 class Unsafe(RuntimeError):
     """An invariant failed and automatic retry would not resolve it."""
 
 
+def ancestors(directory):
+    directory = directory.resolve()
+    return (directory, *directory.parents)
+
+
+def project_root(directory):
+    for parent in ancestors(directory):
+        if (parent / COMPOSE_FILE).is_file() and (parent / "configs/example.yml").is_file():
+            return parent
+    return None
+
+
+def discover(directory, *, create=False):
+    root = project_root(directory)
+    for parent in ancestors(directory):
+        candidate = parent / DEFAULT_CONFIG
+        if candidate.is_file() or candidate.is_symlink():
+            return candidate
+        if parent == root:
+            break
+    if root and not create:
+        return root / "configs/example.yml"
+    return (root or directory) / DEFAULT_CONFIG
+
+
+def read_env(path):
+    if not path.is_file():
+        return {}
+    return {key: value for key, value in dotenv_values(path, interpolate=False).items() if value is not None}
+
+
+def config_env(path):
+    root = project_root(path.parent)
+    shared = read_env(root / ".env") if root and root != path.parent else {}
+    return {**shared, **read_env(path.parent / ".env")}
+
+
+def example_text():
+    return files("migrato").joinpath("example.yml").read_text()
+
+
 @dataclass(frozen=True)
 class Config:
     path: Path
     data: dict
+    env: dict = field(default_factory=dict, repr=False, compare=False)
 
     def __getattr__(self, name):
         try:
@@ -40,25 +86,31 @@ class Config:
     def credentials(self, side):
         settings = dict(self.data[side])
         variable = settings.pop("password_env")
-        if variable not in os.environ:
+        password = os.environ.get(variable, self.env.get(variable))
+        if password is None:
             raise Unsafe(f"Set the environment variable {variable}")
-        return {**settings, "password": os.environ[variable]}
+        return {**settings, "password": password}
+
+    def worker_env(self):
+        passwords = {self.data[side]["password_env"] for side in ("source", "target")}
+        return {**{key: self.env[key] for key in passwords if key in self.env}, **os.environ}
 
 
-def load(path):
-    from importlib.resources import files
-
-    path = Path(path).resolve()
+def load(path=None):
+    path = Path(path if path is not None else discover(Path.cwd())).absolute()
     if not path.exists():
         raise Unsafe(f"Configuration unavailable at {path}. Run migrato init.")
-    env = path.parent / ".env"
-    if env.is_file():
-        for line in env.read_text().splitlines():
-            key, equal, value = line.strip().partition("=")
-            if equal and key.isidentifier():
-                os.environ.setdefault(key, value.strip().strip("\"'"))
-    defaults = yaml.safe_load(files("migrato").joinpath("example.yml").read_text())
-    overrides = yaml.safe_load(path.read_text()) or {}
+    # Keep state paths relative to the resolved YAML, as in existing deployments.
+    resolved = path.resolve()
+    env = config_env(resolved)
+    if resolved.parent != path.parent:
+        env.update(config_env(path))
+    path = resolved
+    defaults = yaml.safe_load(example_text())
+    try:
+        overrides = yaml.safe_load(path.read_text()) or {}
+    except yaml.YAMLError:
+        raise Unsafe(f"Invalid YAML configuration at {path}") from None
     if not isinstance(overrides, dict):
         raise Unsafe("Configuration must be a YAML mapping")
 
@@ -74,7 +126,7 @@ def load(path):
                 base[key] = value
 
     merge(defaults, overrides)
-    cfg = Config(path, defaults)
+    cfg = Config(path, defaults, env)
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,80}", cfg.name):
         raise Unsafe("kafka.namespace must contain 1–80 ASCII letters, digits, underscores or hyphens")
     if cfg.target_schema in {"public", META, "information_schema"} or cfg.target_schema.startswith("pg_"):

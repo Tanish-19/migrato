@@ -12,7 +12,7 @@ from migrato.demo import Workload, seed
 def main():
     parser = argparse.ArgumentParser(description="Seed or run the Migrato shop workload")
     parser.add_argument("mode", choices=["seed", "run"])
-    parser.add_argument("--config", type=Path, default=Path("migrato.yml"))
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--compose", action="store_true")
     parser.add_argument("--rows", type=int, default=10000)
     parser.add_argument("--rate", type=float, default=25)

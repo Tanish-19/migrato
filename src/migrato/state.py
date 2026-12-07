@@ -21,12 +21,24 @@ class State:
             db.execute("CREATE TABLE IF NOT EXISTS failures (time REAL, phase TEXT, message TEXT)")
 
     @contextmanager
-    def db(self):
-        with closing(sqlite3.connect(self.file, timeout=10)) as db, db:
+    def db(self, timeout=10):
+        with closing(sqlite3.connect(self.file, timeout=timeout)) as db, db:
             yield db
 
     def update(self, **values):
-        with self.db() as db:
+        if "phase" in values:
+            values.setdefault("phase_at", time.time())
+        self._write(values)
+
+    def observe(self, **values):
+        """Optional telemetry must not change migration success or recovery."""
+        try:
+            self._write(values, timeout=0.05)
+        except (OSError, sqlite3.Error):
+            pass
+
+    def _write(self, values, timeout=10):
+        with self.db(timeout) as db:
             db.executemany("INSERT INTO state VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                            [(key, json.dumps(value)) for key, value in values.items()])
 
@@ -45,6 +57,8 @@ class State:
             db.execute("INSERT INTO failures VALUES (?,?,?)", (time.time(), phase, message))
             db.execute("INSERT INTO state VALUES ('errors','1') ON CONFLICT(key) "
                        "DO UPDATE SET value=CAST(value AS integer)+1")
+            db.execute("INSERT INTO state VALUES ('failed_phase',?) ON CONFLICT(key) "
+                       "DO UPDATE SET value=excluded.value", (json.dumps(phase),))
 
     def failures(self, limit=50):
         with self.db() as db:

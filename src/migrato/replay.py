@@ -1,3 +1,5 @@
+from collections import Counter
+from contextlib import contextmanager
 import time
 
 from .config import MARKER, Unsafe
@@ -103,6 +105,46 @@ def apply_transaction(pg, cfg, plan, tx, boundary, watermark, applied, track_cha
     return watermark, applied + changes
 
 
+class ReplayStats:
+    def __init__(self, previous, applied):
+        self.applied = applied
+        self.operations = Counter(previous.get("cdc_observed_operations", {}))
+        self.complete = sum(self.operations.values()) == applied
+        if sum(self.operations.values()) > applied:
+            self.operations.clear()
+        self.last_row_lag = previous.get("cdc_last_row_lag_ms")
+        self.capture_start = previous.get("cdc_capture_start_offset")
+
+    def committed(self, events, applied):
+        if applied == self.applied:
+            return
+        self.applied = applied
+        last_source = None
+        for event in events:
+            if event["source"]["table"] != MARKER:
+                self.operations[event["op"]] += 1
+                last_source = event["source"]
+        if last_source and isinstance(last_source.get("ts_ms"), (int, float)):
+            self.last_row_lag = max(0, int(time.time() * 1000) - int(last_source["ts_ms"]))
+
+    def captured_records(self, high):
+        return high - self.capture_start if self.capture_start is not None and high >= self.capture_start else None
+
+    def data(self):
+        return {"cdc_observed_operations": dict(self.operations),
+                "cdc_operations_complete": self.complete,
+                "cdc_last_row_lag_ms": self.last_row_lag}
+
+
+@contextmanager
+def replay_stats(state, applied):
+    stats = ReplayStats(state.read(), applied)
+    try:
+        yield stats
+    finally:
+        state.observe(cdc_events=stats.applied, **stats.data())
+
+
 def replay(cfg, pg, plan, saved, state, stop_token=None):
     from confluent_kafka import KafkaException, TopicPartition
 
@@ -119,7 +161,7 @@ def replay(cfg, pg, plan, saved, state, stop_token=None):
     marker_seen = None
     drain_apply_seconds = 0
     kafka_ack_seconds = 0
-    with reader(cfg, saved["next_offset"]) as (consumer, start):
+    with replay_stats(state, applied) as stats, reader(cfg, saved["next_offset"]) as (consumer, start):
         durable = acknowledged = start
         acknowledge_at = 0
 
@@ -152,8 +194,10 @@ def replay(cfg, pg, plan, saved, state, stop_token=None):
                             """, (generation[1],)).fetchone()[0]
                     state.update(pending_changed_keys=pending_keys)
                 state.update(cdc_events=applied, cdc_offset=durable, cdc_lag_records=high - durable,
+                             cdc_captured_records=stats.captured_records(high),
                              cdc_lag_ms=lag_ms, pending_changed_events=applied - generation[0] if generation else 0,
-                             cdc_events_per_second=(applied - saved["applied"]) / max(now - started, 0.01))
+                             cdc_events_per_second=(applied - saved["applied"]) / max(now - started, 0.01),
+                             **stats.data())
                 status_at = now + 3
             if value is None:
                 if durable > acknowledged:
@@ -176,6 +220,7 @@ def replay(cfg, pg, plan, saved, state, stop_token=None):
                 apply_started = time.monotonic()
                 watermark, applied = apply_transaction(pg, cfg, plan, tx, boundary, watermark, applied, generation is not None)
                 drain_apply_seconds += time.monotonic() - apply_started
+                stats.committed(tx.events, applied)
                 durable = offset
                 if tx.events:
                     lag_ms = max(0, int(time.time() * 1000) - int(tx.events[-1]["source"]["ts_ms"]))
@@ -187,9 +232,10 @@ def replay(cfg, pg, plan, saved, state, stop_token=None):
             if hit:
                 high = consumer.get_watermark_offsets(partition, timeout=8)[1]
                 state.update(cdc_events=applied, cdc_offset=durable, cdc_lag_records=high - durable,
+                             cdc_captured_records=stats.captured_records(high),
                              cdc_lag_ms=lag_ms, pending_changed_events=applied - generation[0] if generation else 0,
                              cdc_events_per_second=(applied - saved["applied"]) /
-                             max(time.monotonic() - started, 0.01))
+                             max(time.monotonic() - started, 0.01), **stats.data())
                 final = tx.events[-1]["source"]
                 return {"offset": durable, "marker": stop_token,
                         "binlog_file": final["file"], "binlog_position": final["pos"],
