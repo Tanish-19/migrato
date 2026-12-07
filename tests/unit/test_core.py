@@ -5,6 +5,7 @@ from time import monotonic
 import pytest
 from typer.testing import CliRunner
 
+from migrato import stream
 from migrato.cli import app
 from migrato.config import Unsafe, load
 from migrato.schema import Column, Table, translate
@@ -21,6 +22,31 @@ def event(ordinal, identity="tx-a", before=None, after=None):
         "before": before, "after": after or {"id": ordinal},
         "transaction": {"id": identity, "total_order": ordinal},
     }
+
+
+def test_checkpointed_connector_can_reappear_after_connect_restart(tmp_path, monkeypatch):
+    path = tmp_path / "migrato.yml"
+    path.write_text("{}")
+    cfg = load(path)
+    expected = {"topic.prefix": cfg.name}
+    responses = iter((None, expected))
+    monkeypatch.setattr(stream, "admin", lambda _cfg: None)
+    monkeypatch.setattr(stream, "connector_config", lambda _cfg, _tables: expected)
+
+    def get_config(_cfg, path, *, missing):
+        assert missing and path == f"/connectors/{cfg.name}/config"
+        return next(responses)
+
+    monkeypatch.setattr(stream, "rest", get_config)
+    with pytest.raises(stream.Unavailable, match="checkpointed connector is missing"):
+        stream.provision(cfg, {}, None, existing=True)
+
+    monkeypatch.setattr(stream, "select", lambda *_args: [
+        {"ENGINE": "InnoDB", "TABLE_COMMENT": "Migrato managed barrier"}])
+    monkeypatch.setattr(stream, "topic_identity", lambda *_args: "existing-topic")
+    monkeypatch.setattr(stream, "require_healthy", lambda _cfg: None)
+    monkeypatch.setattr(stream, "connector_offset", lambda _cfg: {"gtids": "durable-offset"})
+    assert stream.provision(cfg, {}, None, existing=True) == "existing-topic"
 
 
 def test_frames_complete_transaction_in_source_order_and_deduplicates():

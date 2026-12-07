@@ -139,7 +139,9 @@ def provision(cfg, tables, source, existing=False):
     expected = connector_config(cfg, tables)
     actual = rest(cfg, path, missing=True)
     if existing and actual is None:
-        raise Unsafe("The checkpointed connector is missing")
+        # Connect can serve REST requests before it reloads its stored connectors.
+        # Let the worker retry from its checkpoint without recreating the connector.
+        raise Unavailable("The checkpointed connector is missing or Kafka Connect is still starting")
     if actual is not None:
         differing = [key for key, value in expected.items() if str(actual.get(key)) != value]
         if differing:
