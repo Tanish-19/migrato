@@ -1,0 +1,51 @@
+{
+  "started_at": "2026-11-29T12:29:00.507686+00:00",
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.13",
+  "seed_rows": 1000000,
+  "offered_transactions_per_second": 25.0,
+  "warmup_seconds": 2.0,
+  "batch_size": 2000,
+  "snapshot_workers": 2,
+  "worker_termination_in_live_trial": false,
+  "trials": [
+    {
+      "mode": "offline",
+      "seed_rows": 1000000,
+      "snapshot_rows": 1000069,
+      "snapshot_seconds": 4.028348833999189,
+      "snapshot_rows_per_second": 248257.79524341,
+      "end_to_end_seconds": 13.404132916999515,
+      "write_interruption_seconds": 13.36242220799977,
+      "cdc_events": 0,
+      "cdc_events_per_second": null,
+      "peak_sampled_cdc_lag_ms": null,
+      "peak_per_process_rss_bytes": 59752448,
+      "python_process_cpu_seconds": 12.59006312,
+      "recovery_seconds": null,
+      "consistent": true,
+      "source_transactions": 45,
+      "target_transactions": 3,
+      "schema": "bench_4e8226a028_offline"
+    },
+    {
+      "mode": "live",
+      "seed_rows": 1000000,
+      "snapshot_rows": 1000162,
+      "snapshot_seconds": 4.352501042001677,
+      "snapshot_rows_per_second": 229790.180484376,
+      "end_to_end_seconds": 22.894396666997636,
+      "write_interruption_seconds": 11.125090707999334,
+      "cdc_events": 743,
+      "cdc_events_per_second": 117.82936221830644,
+      "peak_sampled_cdc_lag_ms": 959,
+      "peak_per_process_rss_bytes": 67813376,
+      "python_process_cpu_seconds": 14.653960903999998,
+      "recovery_seconds": null,
+      "consistent": true,
+      "source_transactions": 306,
+      "target_transactions": 3,
+      "schema": "bench_4e8226a028_live"
+    }
+  ]
+}

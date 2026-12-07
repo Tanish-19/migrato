@@ -1,0 +1,40 @@
+source:
+  host: 127.0.0.1
+  port: 3307
+  user: root
+  database: shop
+  password_env: MYSQL_ROOT_PASSWORD
+target:
+  host: 127.0.0.1
+  port: 5433
+  user: migrato
+  database: migrato
+  password_env: POSTGRES_PASSWORD
+target_schema: shop
+kafka:
+  bootstrap: 127.0.0.1:9092
+  connector_bootstrap: kafka:29092
+  connect_url: http://127.0.0.1:8083
+  connector_source_host: mysql
+  connector_source_port: 3306
+  namespace: migrato-demo
+  server_id: 5401
+  retention_ms: 604800000
+include: []
+exclude: []
+batch_size: 2000
+snapshot_batch_bytes: 8388608
+workers: 2
+max_transaction_events: 50000
+max_transaction_bytes: 33554432
+state_dir: .migrato
+retry:
+  attempts: 12
+  initial_delay: 0.5
+  max_delay: 15
+verification:
+  max_discrepancies: 100
+  timeout_seconds: 120
+  fence_timeout_seconds: 30
+logging:
+  level: INFO

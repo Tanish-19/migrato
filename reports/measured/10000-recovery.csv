@@ -1,0 +1,3 @@
+mode,seed_rows,snapshot_rows,snapshot_seconds,snapshot_rows_per_second,end_to_end_seconds,write_interruption_seconds,cdc_events,cdc_events_per_second,peak_sampled_cdc_lag_ms,peak_per_process_rss_bytes,python_process_cpu_seconds,recovery_seconds,consistent,source_transactions,target_transactions,schema
+offline,10000,10081,0.1477827909984626,68214.97910473807,0.43319079199864063,0.3012634170008823,0,,,61095936,0.36361031600000004,,True,51,3,bench_155631c4e0_offline
+live,10000,10201,0.15034462499897927,67850.77950122432,12.779105000001437,0.7170471249992261,735,214.72042729278957,557,73842688,2.002540144,4.020959541998309,True,329,3,bench_155631c4e0_live

@@ -1,0 +1,106 @@
+name: migrato
+services:
+  mysql:
+    image: mysql:8.4
+    command: [--server-id=100, --log-bin=mysql-bin, --gtid-mode=ON, --enforce-gtid-consistency=ON, --binlog-format=ROW, --binlog-row-image=FULL, --innodb-buffer-pool-size=128M, --binlog-expire-logs-seconds=604800, --character-set-server=utf8mb4, --collation-server=utf8mb4_bin]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: shop
+    ports: ["127.0.0.1:3307:3306"]
+    volumes: ["mysql:/var/lib/mysql", "./src/migrato/shop.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro"]
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping -h 127.0.0.1 --silent']
+      interval: 4s
+      timeout: 3s
+      retries: 35
+    mem_limit: 600m
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: migrato
+      POSTGRES_USER: migrato
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: [CMD, pg_isready, -U, migrato]
+      interval: 4s
+      timeout: 3s
+      retries: 25
+    mem_limit: 500m
+  kafka:
+    image: apache/kafka:4.0.0
+    ports: ["127.0.0.1:9092:9092"]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://127.0.0.1:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+    healthcheck:
+      test: [CMD, bash, -ec, 'echo >/dev/tcp/127.0.0.1/29092']
+      interval: 4s
+      timeout: 3s
+      retries: 30
+    mem_limit: 750m
+  connect:
+    image: quay.io/debezium/connect:3.3.1.Final
+    depends_on:
+      kafka: {condition: service_healthy}
+      mysql: {condition: service_healthy}
+    ports: ["127.0.0.1:8083:8083"]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: migrato-connect
+      CONFIG_STORAGE_TOPIC: migrato-connect-configs
+      OFFSET_STORAGE_TOPIC: migrato-connect-offsets
+      STATUS_STORAGE_TOPIC: migrato-connect-status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_CONNECTOR_CLIENT_CONFIG_OVERRIDE_POLICY: All
+      CONNECT_TOPIC_CREATION_ENABLE: "false"
+      OFFSET_FLUSH_INTERVAL_MS: "1000"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    mem_limit: 950m
+  workload:
+    profiles: [workload]
+    build: .
+    depends_on:
+      mysql: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    command: [python, -m, workloads.shop, run, --compose]
+    mem_limit: 200m
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.5.0
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./infrastructure/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+    mem_limit: 220m
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:12.1.1
+    volumes: ["./infrastructure/grafana.yml:/etc/grafana/provisioning/datasources/migrato.yml:ro"]
+    ports: ["127.0.0.1:${MIGRATO_GRAFANA_PORT:-3000}:3000"]
+    mem_limit: 280m
+volumes:
+  mysql:
+  postgres:
+  kafka-data:

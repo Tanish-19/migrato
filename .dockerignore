@@ -1,0 +1,7 @@
+.venv
+.migrato
+.git
+.env
+__pycache__
+reports
+.pytest_cache

@@ -1,0 +1,774 @@
+{
+  "started_at": "2026-12-06T14:33:11.084532+00:00",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.5",
+  "seed_rows": 100000,
+  "offered_transactions_per_second": 250.0,
+  "warmup_seconds": 2.0,
+  "batch_size": 2000,
+  "snapshot_workers": 2,
+  "worker_termination_in_live_trial": false,
+  "requested_trials": 1,
+  "trials": [
+    {
+      "mode": "online",
+      "seed_rows": 100000,
+      "snapshot_rows": 100972,
+      "snapshot_seconds": 0.5840446249931119,
+      "snapshot_rows_per_second": 172884.0497439572,
+      "end_to_end_seconds": 51.37183833299787,
+      "return_after_audit_seconds": 52.70288008300122,
+      "write_interruption_seconds": 2.794320457993308,
+      "cdc_events": 18652,
+      "cdc_events_per_second": 812.3361778768368,
+      "peak_sampled_cdc_lag_ms": 2121,
+      "peak_per_process_rss_bytes": 81952768,
+      "python_process_cpu_seconds": 13.780098469999999,
+      "recovery_seconds": null,
+      "consistent": true,
+      "source_transactions": 5620,
+      "target_transactions": 33,
+      "schema": "bench_a40a170f2a_0_online",
+      "snapshot_boundary": {
+        "released_monotonic": 190340.586434833,
+        "acquisition_seconds": 0.005511041003046557,
+        "requested_monotonic": 190340.5781895,
+        "held_and_release_seconds": 0.0027342920075170696,
+        "request_to_release_seconds": 0.008245333010563627
+      },
+      "cutover_timings": {
+        "fence_acquisition_seconds": 3.314590458001476,
+        "barrier_publish_seconds": 0.004049875016789883,
+        "barrier_capture_and_drain_seconds": 2.4126544579921756,
+        "marker_observed_seconds": 2.11517962499056,
+        "marker_commit_seconds": 0.29574791601044126,
+        "cdc_apply_seconds": 1.5018158511375077,
+        "kafka_ack_seconds": 0.055614292941754684,
+        "verification_seconds": 0.3460305829939898,
+        "sequence_seconds": 0.013148166995961219,
+        "audit_views_seconds": 0.0025512920110486448,
+        "activation_seconds": 0.0021088329958729446,
+        "commit_seconds": 0.0008956670062616467,
+        "fence_release_seconds": 0.0019117089977953583
+      },
+      "online_verification_seconds": 1.2012469999899622,
+      "online_fence_seconds": 1.4684404169966,
+      "final_verification_seconds": 0.34316695798770525,
+      "independent_audit_seconds": 1.3265017909870949,
+      "changed_keys": 14437,
+      "write_latency_median_seconds": 0.007132936982088722,
+      "write_latency_max_seconds": 2.8224582500115503,
+      "boundary_overlap_max_write_seconds": 0.014595999993616715,
+      "cutover_overlap_max_write_seconds": 2.8224582500115503,
+      "failed_writes": 0,
+      "sampled_writes": 5456,
+      "sustained": {
+        "seconds": 25.000375250005163,
+        "source_commits_per_second": 124.1981357859562,
+        "applied_events_per_second": 469.0729592147853,
+        "backlog_start": 439,
+        "backlog_end": 751,
+        "lag_start_ms": 473,
+        "lag_end_ms": 361,
+        "durable_endpoint_measurements": true,
+        "samples": [
+          {
+            "time": 0.09180700001888908,
+            "offset": 9229,
+            "backlog": 439,
+            "lag_ms": 516
+          },
+          {
+            "time": 3.1429551250184886,
+            "offset": 11644,
+            "backlog": 628,
+            "lag_ms": 473
+          },
+          {
+            "time": 6.185258875018917,
+            "offset": 13956,
+            "backlog": 536,
+            "lag_ms": 252
+          },
+          {
+            "time": 8.766839832998812,
+            "offset": 16371,
+            "backlog": 168,
+            "lag_ms": 514
+          },
+          {
+            "time": 12.284825417009415,
+            "offset": 18458,
+            "backlog": 494,
+            "lag_ms": 305
+          },
+          {
+            "time": 15.368455208023079,
+            "offset": 20517,
+            "backlog": 436,
+            "lag_ms": 368
+          },
+          {
+            "time": 18.41715395799838,
+            "offset": 22374,
+            "backlog": 530,
+            "lag_ms": 305
+          },
+          {
+            "time": 21.33202795800753,
+            "offset": 24352,
+            "backlog": 495,
+            "lag_ms": 274
+          },
+          {
+            "time": 24.521725500002503,
+            "offset": 26675,
+            "backlog": 545,
+            "lag_ms": 361
+          }
+        ],
+        "verification_refreshed": false
+      },
+      "container_samples": [
+        {
+          "elapsed": 2.10554091699305,
+          "containers": [
+            {
+              "BlockIO": "342MB / 185MB",
+              "CPUPerc": "114.11%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "89.04%",
+              "MemUsage": "845.8MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.5GB / 761MB",
+              "PIDs": "516"
+            },
+            {
+              "BlockIO": "67.9MB / 641MB",
+              "CPUPerc": "31.16%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.07%",
+              "MemUsage": "563MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "621MB / 177MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "23.8GB / 17.6GB",
+              "CPUPerc": "56.40%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.22%",
+              "MemUsage": "529.3MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.05GB / 28.2GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "330MB / 6.17GB",
+              "CPUPerc": "5.46%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "34.53%",
+              "MemUsage": "172.7MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "727MB / 1.36GB",
+              "PIDs": "7"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.9035865000041667,
+          "containers": [
+            {
+              "BlockIO": "342MB / 185MB",
+              "CPUPerc": "78.74%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "89.13%",
+              "MemUsage": "846.8MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.5GB / 770MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68MB / 641MB",
+              "CPUPerc": "18.06%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.25%",
+              "MemUsage": "564.4MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "629MB / 180MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.6GB",
+              "CPUPerc": "39.68%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.21%",
+              "MemUsage": "529.3MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.05GB / 28.2GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "330MB / 6.17GB",
+              "CPUPerc": "2.59%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "34.90%",
+              "MemUsage": "174.5MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "728MB / 1.36GB",
+              "PIDs": "8"
+            }
+          ]
+        },
+        {
+          "elapsed": 1.7636417080066167,
+          "containers": [
+            {
+              "BlockIO": "342MB / 185MB",
+              "CPUPerc": "68.67%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "89.08%",
+              "MemUsage": "846.3MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.5GB / 779MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 661MB",
+              "CPUPerc": "12.07%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.22%",
+              "MemUsage": "564.2MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "637MB / 181MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.6GB",
+              "CPUPerc": "40.06%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.21%",
+              "MemUsage": "529.3MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.06GB / 28.3GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.2GB",
+              "CPUPerc": "12.52%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.36%",
+              "MemUsage": "176.8MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "733MB / 1.36GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.0568119999952614,
+          "containers": [
+            {
+              "BlockIO": "342MB / 185MB",
+              "CPUPerc": "16.03%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "89.08%",
+              "MemUsage": "846.3MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.6GB / 784MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 661MB",
+              "CPUPerc": "9.64%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.24%",
+              "MemUsage": "564.3MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "643MB / 183MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.7GB",
+              "CPUPerc": "26.78%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.22%",
+              "MemUsage": "529.3MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.06GB / 28.3GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.21GB",
+              "CPUPerc": "9.45%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.27%",
+              "MemUsage": "176.4MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "734MB / 1.36GB",
+              "PIDs": "8"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.118419166014064,
+          "containers": [
+            {
+              "BlockIO": "342MB / 185MB",
+              "CPUPerc": "70.47%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "89.08%",
+              "MemUsage": "846.3MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.6GB / 796MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 661MB",
+              "CPUPerc": "14.98%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.25%",
+              "MemUsage": "564.4MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "652MB / 185MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.7GB",
+              "CPUPerc": "39.01%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.23%",
+              "MemUsage": "529.4MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.06GB / 28.3GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.22GB",
+              "CPUPerc": "14.10%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.37%",
+              "MemUsage": "176.9MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "735MB / 1.36GB",
+              "PIDs": "8"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.0508859580149874,
+          "containers": [
+            {
+              "BlockIO": "342MB / 189MB",
+              "CPUPerc": "69.28%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.71%",
+              "MemUsage": "842.7MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.6GB / 809MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 661MB",
+              "CPUPerc": "9.99%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.26%",
+              "MemUsage": "564.5MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "663MB / 189MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.7GB",
+              "CPUPerc": "35.66%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.24%",
+              "MemUsage": "529.4MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.06GB / 28.3GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.23GB",
+              "CPUPerc": "14.88%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.71%",
+              "MemUsage": "178.5MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "736MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.077334166999208,
+          "containers": [
+            {
+              "BlockIO": "342MB / 189MB",
+              "CPUPerc": "131.23%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.73%",
+              "MemUsage": "842.9MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.6GB / 818MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 697MB",
+              "CPUPerc": "12.64%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.35%",
+              "MemUsage": "565.2MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "674MB / 194MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.8GB",
+              "CPUPerc": "42.41%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.25%",
+              "MemUsage": "529.5MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.06GB / 28.3GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.24GB",
+              "CPUPerc": "8.33%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.76%",
+              "MemUsage": "178.8MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "738MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 1.6185736659972463,
+          "containers": [
+            {
+              "BlockIO": "342MB / 189MB",
+              "CPUPerc": "122.52%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.70%",
+              "MemUsage": "842.7MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.6GB / 831MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 697MB",
+              "CPUPerc": "11.87%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.41%",
+              "MemUsage": "565.6MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "683MB / 198MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.8GB",
+              "CPUPerc": "33.96%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.26%",
+              "MemUsage": "529.5MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.07GB / 28.4GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.25GB",
+              "CPUPerc": "11.31%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.87%",
+              "MemUsage": "179.4MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "740MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.0513451670121867,
+          "containers": [
+            {
+              "BlockIO": "343MB / 191MB",
+              "CPUPerc": "58.48%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.41%",
+              "MemUsage": "839.9MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.7GB / 842MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 697MB",
+              "CPUPerc": "16.14%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.70%",
+              "MemUsage": "567.7MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "693MB / 202MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.9GB",
+              "CPUPerc": "31.01%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.26%",
+              "MemUsage": "529.6MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.07GB / 28.4GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.26GB",
+              "CPUPerc": "13.28%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.86%",
+              "MemUsage": "179.3MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "741MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.0702975419990253,
+          "containers": [
+            {
+              "BlockIO": "343MB / 191MB",
+              "CPUPerc": "86.09%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.38%",
+              "MemUsage": "839.6MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.7GB / 852MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 697MB",
+              "CPUPerc": "15.41%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.73%",
+              "MemUsage": "568MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "702MB / 206MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.9GB",
+              "CPUPerc": "40.15%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.27%",
+              "MemUsage": "529.6MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.07GB / 28.4GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.27GB",
+              "CPUPerc": "10.15%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.85%",
+              "MemUsage": "179.2MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "743MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.0551988749939483,
+          "containers": [
+            {
+              "BlockIO": "343MB / 191MB",
+              "CPUPerc": "54.93%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.38%",
+              "MemUsage": "839.6MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.7GB / 863MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 728MB",
+              "CPUPerc": "10.78%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "76.32%",
+              "MemUsage": "572.4MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "709MB / 209MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 17.9GB",
+              "CPUPerc": "36.62%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.29%",
+              "MemUsage": "529.7MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.07GB / 28.4GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.28GB",
+              "CPUPerc": "15.14%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.89%",
+              "MemUsage": "179.5MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "744MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 2.0800460839818697,
+          "containers": [
+            {
+              "BlockIO": "343MB / 191MB",
+              "CPUPerc": "70.35%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.41%",
+              "MemUsage": "839.9MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.7GB / 872MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 728MB",
+              "CPUPerc": "12.52%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "75.99%",
+              "MemUsage": "569.9MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "722MB / 213MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 18GB",
+              "CPUPerc": "46.60%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.29%",
+              "MemUsage": "529.7MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.08GB / 28.4GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.29GB",
+              "CPUPerc": "2.92%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.63%",
+              "MemUsage": "178.1MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "745MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        },
+        {
+          "elapsed": 1.8274695840082131,
+          "containers": [
+            {
+              "BlockIO": "343MB / 191MB",
+              "CPUPerc": "6.10%",
+              "Container": "510491ec97b387c1ffd164d1b09833ae7a4945c4664ede569afb001061a60a0a",
+              "ID": "510491ec97b3",
+              "MemPerc": "88.39%",
+              "MemUsage": "839.7MiB / 950MiB",
+              "Name": "migrato-connect-1",
+              "NetIO": "24.7GB / 881MB",
+              "PIDs": "520"
+            },
+            {
+              "BlockIO": "68.1MB / 728MB",
+              "CPUPerc": "5.49%",
+              "Container": "b67f499ab96252a7933cba52c7248908b8a6bb2003646c72741893f8c5a04a87",
+              "ID": "b67f499ab962",
+              "MemPerc": "76.02%",
+              "MemUsage": "570.1MiB / 750MiB",
+              "Name": "migrato-kafka-1",
+              "NetIO": "727MB / 215MB",
+              "PIDs": "101"
+            },
+            {
+              "BlockIO": "24.4GB / 18GB",
+              "CPUPerc": "1.44%",
+              "Container": "387dda0bb620f4f58491e60112ef57d8ef8897686cc0571f1350d81c16dd7399",
+              "ID": "387dda0bb620",
+              "MemPerc": "88.29%",
+              "MemUsage": "529.8MiB / 600MiB",
+              "Name": "migrato-mysql-1",
+              "NetIO": "1.08GB / 28.4GB",
+              "PIDs": "162"
+            },
+            {
+              "BlockIO": "332MB / 6.29GB",
+              "CPUPerc": "17.71%",
+              "Container": "08fb9c04a73d18784314d3d3058c368876d2fd8fe352fec9d1c88f8dc6920451",
+              "ID": "08fb9c04a73d",
+              "MemPerc": "35.89%",
+              "MemUsage": "179.4MiB / 500MiB",
+              "Name": "migrato-postgres-1",
+              "NetIO": "746MB / 1.37GB",
+              "PIDs": "9"
+            }
+          ]
+        }
+      ],
+      "trial": 1
+    }
+  ]
+}

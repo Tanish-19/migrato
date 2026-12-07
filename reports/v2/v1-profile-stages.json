@@ -1,0 +1,26 @@
+{
+  "bench_fcd8a04c42_live-state": {
+    "snapshot_boundary_timing": {
+      "acquisition_seconds": 0.0027483750018291175,
+      "held_and_release_seconds": 0.0030323330138344318,
+      "request_to_release_seconds": 0.005780708015663549
+    },
+    "cutover_timings": {
+      "fence_acquisition_seconds": 0.10240287499618717,
+      "barrier_publish_seconds": 0.0028421660244930536,
+      "barrier_capture_and_drain_seconds": 1.398732250003377,
+      "verification_seconds": 10.228198791999603,
+      "sequence_seconds": 0.021015375008573756,
+      "activation_seconds": 0.0024755419872235507,
+      "commit_seconds": 0.0014754589938092977,
+      "fence_release_seconds": 0.003567250008927658
+    }
+  },
+  "bench_fcd8a04c42_offline-state": {
+    "snapshot_boundary_timing": {
+      "acquisition_seconds": 0.002187542006140575,
+      "held_and_release_seconds": 0.00294025000766851,
+      "request_to_release_seconds": 0.005127792013809085
+    }
+  }
+}
